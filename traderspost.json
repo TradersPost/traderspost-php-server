@@ -1,0 +1,13 @@
+{
+    "name": "traderspost-php-server",
+    "description": "The server of a trading app on TradersPost, in PHP",
+    "server": {
+        "language": "php",
+        "folder": ".",
+        "install": ["composer", "install"],
+        "start": ["composer", "start"],
+        "demo": ["composer", "start", "--", "--demo"],
+        "test": ["composer", "test"],
+        "nameIn": ["src/App.php", "README.md"]
+    }
+}
