@@ -9,32 +9,46 @@ For AI coding agents and for people. It is the server of a trading app on [Trade
 | ------- | ------------ |
 | `composer start -- --demo` | Runs the server on the invented accounts that `npm run demo` of the client starts. **Use this while you work** |
 | `composer start` | Runs it with the real TradersPost |
-| `composer test` | The tests. They need no account and no network |
+| `composer test` | The tests. They need no account and no network. With `TEST_DATABASE_URL` they test PostgreSQL too |
 | `composer check` | Everything that has to pass before a change is done |
 | `composer require <package>` | Adds a package |
+
+Start the server again after each change: it keeps running with the code it was started with.
 
 ## Where things are
 
 | File | What is in it |
 | ---- | ------------- |
-| `src/App.php` | **`/hello`: your own code starts here.** The settings too |
-| `src/Gate.php` | The sign-in, `ALLOWED` and `SCOPES`, and passing calls on |
+| `src/App.php` | **Your own code starts here.** `allowed` and `SCOPES` too |
+| `src/Alerts.php` | An example of your own code: it tells of every fill |
+| `src/Settings.php` | What the environment says |
+| `src/Postgres.php` | Keeps the sign-ins in PostgreSQL. `vendor/traderspost/relay/src/Store.php` says what another store must do |
 | `bin/server.php` | Starts the server |
-| `tests/GateTest.php` | The tests, with a TradersPost that is made up |
 
 `traderspost.json` has the commands for tools.
+
+The sign-in, the calls, the live data and the encryption are in the package `traderspost/relay`. Its README and the files right in `vendor/traderspost/relay/src` show what it
+offers. Never copy it into this app, and never change it in `vendor/`: `composer update traderspost/relay` brings its fixes.
 
 ## Never break these
 
 1. **A token of TradersPost never leaves this server.** Not in an answer, an address, a log or an error. The client has a token of this server and nothing else.
 2. **Never send an order again by yourself,** and never let an HTTP library do it. When an order got no answer, the broker may have it: look at the orders first.
-3. **Allow only the calls the app needs.** Add one line to `ALLOWED` for each, as narrow as it can be, and a test that its neighbors are still refused.
-4. **A refresh token is sent once.** Sending one twice ends the sign-in. It is dropped before it is sent, and one renewal runs at a time.
+3. **Allow only the calls the app needs.** Add one line to `allowed` for each, as narrow as it can be, and a test that its neighbors are still refused.
+4. **One renewal of a token at a time,** in all processes together. TradersPost ends a sign-in when it gets a refresh token that it already renewed.
 5. **A sign-in only goes back to `CLIENT_ADDRESSES`.** Never to an address that merely looks like one of them.
 6. **No cookies.** The token comes in the `Authorization` header. With a cookie any page could make calls for the person.
 7. **Trade in paper accounts unless the person says otherwise.** Real money needs `write:trading:live` in `SCOPES` and a clear yes from them.
 8. **Everybody trades only in accounts of their own.** Never use one person's sign-in for another, and never copy trades between people. TradersPost does not allow it.
 9. **Never use a real account to try something.**
+10. **`happened` can hear a thing twice, and miss one.** After an interruption there is a snapshot of what is true now. Compare it with what you knew, as
+    `src/Alerts.php` does, before you act. Code that sends orders must look at the open orders and the position first.
+11. **After a restart your own code knows nothing.** Only sign-ins are kept. What else must last goes in a database.
+12. **Without `ALWAYS_ON` your own code stops when the app is closed.** Say so to the person who asks for an alert or a strategy, and that it needs a host that
+    never sleeps.
+13. **Nothing may block.** The server is one program for everybody. Never use `sleep()`, PDO, Eloquent, Guzzle or `file_get_contents()` of an address: they stop it for
+    all people while they wait. Use `Amp\delay()`, `amphp/http-client`, `amphp/postgres` and the like.
+14. **More than one process can run.** What is in memory is in one of them only. Your own code runs for a person in one at a time.
 
 A change of what the server does comes with a test.
 

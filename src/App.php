@@ -4,82 +4,94 @@ declare(strict_types=1);
 
 namespace App;
 
-use GuzzleHttp\Client as Http;
-use GuzzleHttp\Handler\CurlHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Psr7\Response;
-use Psr\Http\Message\ResponseInterface as Answer;
-use Psr\Http\Message\ServerRequestInterface as Request;
-use TradersPost\Exception\ApiErrorException;
-use TradersPost\Exception\TradersPostException;
+use Amp\Cancellation;
+use Amp\Http\Server\Request;
+use Amp\Http\Server\Response;
+use TradersPost\OAuth\Scope;
+use TradersPost\Relay\Allow;
+use TradersPost\Relay\Change;
+use TradersPost\Relay\Config;
+use TradersPost\Relay\Person;
+use TradersPost\Relay\Relay;
+use TradersPost\Relay\Store;
+use TradersPost\Streaming\Message\Message;
+use TradersPost\Streaming\Subscription;
 
+/**
+ * Your own code. Your server starts here.
+ *
+ * It must not block: while `sleep()`, PDO or Guzzle waits, nobody else is served. Use `Amp\delay()` and the libraries of Amp, as `Postgres.php` does.
+ */
 final readonly class App
 {
-    /** Where a sign-in may go back to: the client of this app, in a browser on this computer and on a phone. The last is the `scheme` in its app.json. */
-    private const string CLIENT_ADDRESSES = 'http://localhost/ http://127.0.0.1/ com.example.traderspostphpserver://signed-in';
+    /** What the client may ask for. Trading with real money is not in it. */
+    private const array SCOPES = [Scope::READ_ACCOUNT, Scope::READ_TRADING, Scope::WRITE_TRADING_PAPER, Scope::STREAM_MARKET, Scope::STREAM_TRADING];
 
-    private Gate $gate;
+    public function __construct(private Alerts $alerts = new Alerts())
+    {
+    }
 
     /**
-     * @param list<string> $clientAddresses
-     * @param string       $folder          where the state is kept: only this server may read it
+     * What the client may call: it can read everything, and open the live data. Anything else is refused, orders too. Add what your app needs, one line
+     * each, such as `new Allow('POST', '/v1/connection-accounts/[^/]+/orders')`.
+     *
+     * @return list<Allow>
      */
-    public function __construct(string $api, string $address, array $clientAddresses, Http $http, string $folder)
+    public static function allowed(): array
     {
-        $this->gate = new Gate($api, $address, 'traderspost-php-server', $clientAddresses, $http, new Store($folder, $api));
+        return [
+            new Allow('GET', '/v1(/[A-Za-z0-9%][A-Za-z0-9._~:=!%-]*)+'),
+            new Allow('POST', '/v1/streaming/sessions'),
+        ];
     }
 
-    public static function fromEnvironment(): self
+    public function relay(Settings $settings, ?Store $store = null): Relay
     {
-        return new self(
-            api: rtrim(getenv('TRADERSPOST_BASE_URL') ?: 'https://api.traderspost.io', '/'),
-            address: getenv('ADDRESS') ?: 'http://127.0.0.1:' . (getenv('PORT') ?: '8000'),
-            clientAddresses: preg_split('/\s+/', getenv('CLIENT_ADDRESSES') ?: self::CLIENT_ADDRESSES, flags: PREG_SPLIT_NO_EMPTY) ?: [],
-            http: new Http(['handler' => HandlerStack::create(new CurlHandler()), 'timeout' => 30, 'connect_timeout' => 10] + Gate::SENT_ONCE),
-            folder: __DIR__ . '/../var',
-        );
+        $relay = new Relay(new Config(
+            name: 'traderspost-php-server',
+            api: $settings->api,
+            address: $settings->address,
+            clientAddresses: $settings->clientAddresses,
+            allowed: self::allowed(),
+            scopes: self::SCOPES,
+            store: $store,
+            secret: $settings->secret,
+            alwaysOn: $settings->alwaysOn,
+            start: $this->start(...),
+            happened: $this->happened(...),
+            before: $this->before(...),
+        ));
+        $relay->handle('GET /hello', $this->hello(...));
+
+        return $relay;
     }
 
-    public function handle(Request $request): Answer
+    /**
+     * Called when your code begins for a person: when they open the app, or with ALWAYS_ON as soon as they signed in and after each restart. What it
+     * subscribes to goes on until they close the app, or with ALWAYS_ON for as long as they are signed in.
+     */
+    private function start(Person $who): void
     {
-        if ($request->getMethod() === 'OPTIONS') {
-            $answer = new Response(204, [
-                'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE',
-                'Access-Control-Allow-Headers' => $request->getHeaderLine('Access-Control-Request-Headers') ?: '*',
-                'Access-Control-Max-Age' => '600',
-            ]);
-        } else {
-            try {
-                $answer = $this->route($request);
-            } catch (Refused $refused) {
-                $answer = $refused->answer;
-            } catch (TradersPostException $error) {
-                // TradersPost refused a call of your own, or did not answer.
-                $status = $error instanceof ApiErrorException && $error->status >= 400 ? $error->status : 502;
-                $answer = new Refused($status, 'traderspost_failed', 'TradersPost did not do this.')->answer;
-            }
-        }
-
-        // Any page may ask, as only the client has a token. There are no cookies.
-        return $answer->withHeader('Access-Control-Allow-Origin', '*')->withHeader('Access-Control-Expose-Headers', '*');
+        $who->subscribe(Subscription::trade());
+        // Prices for a strategy of your own come the same way, from the data of TradersPost or of a broker account:
+        //
+        //     $who->subscribe(Subscription::bars(['AAPL'], BarTimeframe::_1M, sources: ['traderspost'])); // use TradersPost\Model\BarTimeframe
     }
 
-    /** Add the calls of your own here. */
-    private function route(Request $request): Answer
+    /** Gets all of it, in order: orders, positions and prices. `$who->client` is the SDK for the person. */
+    private function happened(Person $who, Message $message, Cancellation $stop): void
     {
-        [$path] = explode('?', $request->getRequestTarget());
-
-        return match ($request->getMethod() . ' ' . $path) {
-            'GET /hello' => $this->hello($request),
-            default => $this->gate->handle($request),
-        };
+        $this->alerts->happened($who, $message);
     }
 
-    /** A call of your own, made with the SDK for the person who is signed in. Your server starts here. */
-    private function hello(Request $request): Answer
+    /** Called before the client changes something, such as an order. Refuse it with `throw new Refused(...)`, or change its body. */
+    private function before(Change $change): void
     {
-        $account = $this->gate->traderspost($request)->account()->get();
+    }
 
-        return Gate::json(['hello' => $account->getName()]);
+    /** A call of your own. */
+    private function hello(Request $request, Person $who): Response
+    {
+        return Relay::json(['hello' => $who->name]);
     }
 }
