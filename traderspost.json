@@ -8,6 +8,6 @@
         "start": ["composer", "start"],
         "demo": ["composer", "start", "--", "--demo"],
         "test": ["composer", "test"],
-        "nameIn": ["src/App.php", "README.md"]
+        "nameIn": ["src/App.php", "src/Settings.php", "README.md"]
     }
 }
