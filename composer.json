@@ -8,7 +8,7 @@
         "amphp/amp": "^3.1",
         "amphp/http-server": "^3.4",
         "amphp/postgres": "^2.2",
-        "traderspost/relay": "dev-main",
+        "traderspost/relay": "^0.1",
         "traderspost/sdk": "^0.7"
     },
     "require-dev": {
