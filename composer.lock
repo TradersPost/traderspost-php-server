@@ -2772,16 +2772,16 @@
         },
         {
             "name": "traderspost/relay",
-            "version": "v0.1.0",
+            "version": "v0.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/TradersPost/traderspost-php-relay.git",
-                "reference": "eb35220fb05b03dad47032e1b3cc61e48be73948"
+                "reference": "bc334575647b03e7f14b38d645543b9767ce389c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TradersPost/traderspost-php-relay/zipball/eb35220fb05b03dad47032e1b3cc61e48be73948",
-                "reference": "eb35220fb05b03dad47032e1b3cc61e48be73948",
+                "url": "https://api.github.com/repos/TradersPost/traderspost-php-relay/zipball/bc334575647b03e7f14b38d645543b9767ce389c",
+                "reference": "bc334575647b03e7f14b38d645543b9767ce389c",
                 "shasum": ""
             },
             "require": {
@@ -2846,9 +2846,9 @@
             "support": {
                 "issues": "https://github.com/TradersPost/traderspost-php-relay/issues",
                 "docs": "https://docs.traderspost.io",
-                "source": "https://github.com/TradersPost/traderspost-php-relay/tree/v0.1.0"
+                "source": "https://github.com/TradersPost/traderspost-php-relay/tree/v0.1.1"
             },
-            "time": "2027-01-01T02:19:14+00:00"
+            "time": "2027-01-01T04:01:13+00:00"
         },
         {
             "name": "traderspost/sdk",
