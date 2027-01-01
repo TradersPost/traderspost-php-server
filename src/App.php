@@ -67,7 +67,7 @@ final readonly class App
     }
 
     /**
-     * Called when your code begins for a person: when they open the app, or with ALWAYS_ON as soon as they signed in and after each restart. What it
+     * Called when your code begins for a person: when their app opens live data, or with ALWAYS_ON as soon as they signed in and after each restart. What it
      * subscribes to goes on until they close the app, or with ALWAYS_ON for as long as they are signed in.
      */
     private function start(Person $who): void

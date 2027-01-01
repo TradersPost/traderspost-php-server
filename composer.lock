@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4e67204738e23091ae009f61477af26a",
+    "content-hash": "b6cda613c2caf175c080b339d46b0f01",
     "packages": [
         {
             "name": "amphp/amp",
@@ -2772,7 +2772,7 @@
         },
         {
             "name": "traderspost/relay",
-            "version": "dev-main",
+            "version": "v0.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/TradersPost/traderspost-php-relay.git",
@@ -2811,7 +2811,6 @@
                 "ext-ev": "For a real server: PHP alone holds about 1000 connections in one process. ext-uv and ext-event do it too.",
                 "ext-pcntl": "Lets Relay::listen() stop in order, so that another process goes on with your own code at once."
             },
-            "default-branch": true,
             "type": "library",
             "autoload": {
                 "psr-4": {
@@ -2847,7 +2846,7 @@
             "support": {
                 "issues": "https://github.com/TradersPost/traderspost-php-relay/issues",
                 "docs": "https://docs.traderspost.io",
-                "source": "https://github.com/TradersPost/traderspost-php-relay/tree/main"
+                "source": "https://github.com/TradersPost/traderspost-php-relay/tree/v0.1.0"
             },
             "time": "2027-01-01T02:19:14+00:00"
         },
@@ -4631,9 +4630,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "traderspost/relay": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

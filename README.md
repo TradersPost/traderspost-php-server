@@ -42,7 +42,7 @@ To the client this server looks like TradersPost: the same sign-in and the same 
 
 ## Asleep or always on
 
-**It can sleep, and that is how it starts.** It connects to TradersPost when somebody opens the app, and disconnects half a minute after the last device left. Then
+**It can sleep, and that is how it starts.** It connects to TradersPost when an app opens live data, and disconnects half a minute after the last device left. Then
 nothing is open, and a host that stops idle servers can stop it. The next app that connects wakes it, and nobody signs in again. For that it needs a database, as
 below.
 
@@ -58,7 +58,7 @@ It is in [`src/App.php`](src/App.php):
 
 | Function | When it runs |
 | -------- | ------------ |
-| `start` | When your code begins for a person: they opened the app, or with `ALWAYS_ON` they signed in or the server started. Subscribe here to orders, positions and prices |
+| `start` | When your code begins for a person: their app opened live data, or with `ALWAYS_ON` they signed in or the server started. Subscribe here to orders, positions and prices |
 | `happened` | For each thing that happens, in order. `$who->client` is the TradersPost SDK for the person |
 | `before` | Before the client changes something, such as an order. Refuse it or change it |
 | `hello` | When the client calls `/hello`. Add calls of your own like it |
